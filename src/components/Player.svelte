@@ -80,7 +80,10 @@
 
   let readyTimer: ReturnType<typeof setTimeout> | undefined
   let stallTimer: ReturnType<typeof setTimeout> | undefined
-  let stalled = $state(false)
+  // YouTube refused this device or connection: error 150/101, or the video
+  // stream refused (403s) so it buffers forever. Both have been its bot
+  // check, which an embedded player can't answer. Explains what helps.
+  let refused = $state(false)
 
   onMount(() => {
     console.log(`[player] open ${videoId}`)
@@ -109,7 +112,12 @@
       onError: (code) => {
         console.error(`[player] YouTube error ${code} (${loadedId})`)
         phase = 'error'
-        errorText = code === 101 || code === 150 ? "This episode can't play here." : "This episode didn't load."
+        // 101/150 mean "not embeddable", but every video we list was checked
+        // embeddable when added. In practice it's YouTube's bot check: on a
+        // connection YouTube distrusts it answers "Sign in to confirm you're
+        // not a bot" with error 150, for every video (Portugal, Dec 2026).
+        if (code === 101 || code === 150) refused = true
+        errorText = refused ? "YouTube won't play videos here right now." : "This episode didn't load."
       },
     })
       .then((p) => {
@@ -193,7 +201,7 @@
       time = 0
     }
     phase = 'starting'
-    stalled = false
+    refused = false
     clearTimeout(stallTimer)
     stallTimer = undefined
     player.playVideo()
@@ -221,9 +229,9 @@
         if (phase !== 'starting') return
         console.error(`[player] stalled: buffering ${STALL_MS / 1000}s without playing (${loadedId})`)
         player?.pauseVideo()
-        stalled = true
+        refused = true
         phase = 'error'
-        errorText = "This video won't load right now."
+        errorText = "YouTube won't play videos here right now."
       }, STALL_MS)
     }
     if (s === State.PLAYING || s === State.ENDED || (s === State.PAUSED && phase !== 'starting')) {
@@ -388,9 +396,12 @@
         <VideosBlocked onagain={() => location.reload()} />
       {:else}
         <p class="done">{errorText}</p>
-        {#if stalled}
-          <p class="detail">YouTube isn't sending the video to this device. Grown-ups: this usually comes from a VPN, iCloud Private Relay, or Safari's Advanced Fingerprinting Protection set to All Browsing.</p>
-          <button class="pill" onclick={() => location.reload()}>Try again</button>
+        {#if refused}
+          <p class="detail">Grown-ups: YouTube sometimes decides an internet connection might be a bot and stops playing videos inside other apps, while youtube.com itself still works. Switching to mobile data or restarting the Wi-Fi router usually helps, or try again later. A VPN can cause it too.</p>
+          <div class="row">
+            <button class="pill" onclick={() => location.reload()}>Try again</button>
+            {#if next}<button class="pill" onclick={goNext}>Next episode</button>{/if}
+          </div>
         {:else if next}<button class="pill" onclick={goNext}>Next episode</button>{/if}
       {/if}
       <button class="pill" onclick={onback}>Back to episodes</button>
@@ -592,6 +603,7 @@
     padding: 24px;
     text-align: center;
   }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .detail { max-width: 30em; font-size: 0.95rem; line-height: 1.45; opacity: 0.85; padding: 14px 18px; border-radius: 16px; background: rgba(10, 36, 34, 0.94); }
   .done { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; font-weight: 700; }
   .next {

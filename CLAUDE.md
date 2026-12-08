@@ -49,8 +49,14 @@ buffers 25s without ever playing, the player stops and says YouTube isn't
 sending the video. That was Yara's iPad in Dec 2026: googlevideo.com
 answered 403, and the player flipped between buffering (3) and unstarted
 (-1) behind YouTube's spinner. Same code played fine on the Android phone, so
-it's per device or connection (VPN, iCloud Private Relay, Safari's Advanced
-Fingerprinting Protection). A datacenter address gets the same 403s, which
+it's per device or connection. It turned out to be the connection: on the
+same Wi-Fi in Portugal Eli's phone got error 150, "Sign in to confirm you're
+not a bot", for every video, while youtube.com played. An embedded player
+can't answer YouTube's bot check, so it refuses with 150/101 or refuses the
+stream (403s, buffering forever). Both now show one card, "YouTube won't play
+videos here right now", telling grown-ups that mobile data, restarting the
+router or waiting usually helps (a VPN can cause it). We only list videos
+checked embeddable, so 150 is treated as this refusal. A datacenter address gets the same 403s, which
 is how `DEVICE='iPad Pro 11 landscape' PLAY=1 SECONDS=30 node
 test/android-play.mjs` shows the message here.
 
