@@ -44,6 +44,16 @@ side, so approving it opens nothing else), where Family Link shows its ask-a-
 parent page; coming back to YouLearn re-checks by itself (and restarts the episode), "Check again" is the fallback. The test runs with
 `BLOCK=1` in `test/android-play.mjs`.
 
+Once YouTube is buffering, our tap took, so no "tap the video" hint; if it
+buffers 25s without ever playing, the player stops and says YouTube isn't
+sending the video. That was Yara's iPad in Dec 2026: googlevideo.com
+answered 403, and the player flipped between buffering (3) and unstarted
+(-1) behind YouTube's spinner. Same code played fine on the Android phone, so
+it's per device or connection (VPN, iCloud Private Relay, Safari's Advanced
+Fingerprinting Protection). A datacenter address gets the same 403s, which
+is how `DEVICE='iPad Pro 11 landscape' PLAY=1 SECONDS=30 node
+test/android-play.mjs` shows the message here.
+
 Paired devices send their tagged console lines (`[player]`, `[ws]`,
 `[error]`, `[app]` with the browser and version) to `POST /api/client-log`
 (`src/lib/client-log.ts`, the kit's remote-log), and the Worker writes them

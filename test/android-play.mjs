@@ -61,6 +61,14 @@ if (process.env.BLOCK) {
 }
 await K.locator('.show').first().click()
 await K.locator('button.card').first().click()
+// PLAY=1: press our play button once it shows (autoplay is off in a test browser).
+if (process.env.PLAY) {
+  const play = K.locator('[aria-label="Play"]')
+  if (await play.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+    await play.click()
+    console.log('pressed play')
+  } else console.log('no play button: it started on arrival')
+}
 for (let i = 0; i < Number(process.env.SECONDS || 10); i++) {
   await K.waitForTimeout(1000)
   const s = await K.evaluate(() => ({
@@ -68,6 +76,7 @@ for (let i = 0; i < Number(process.env.SECONDS || 10); i++) {
     iframe: document.querySelector('.frame iframe')?.src?.slice(0, 80) ?? null,
     play: !!document.querySelector('[aria-label="Play"],[aria-label="Pause"]'),
     error: document.querySelector('.endcard')?.innerText.replace(/\s+/g, ' ') ?? null,
+    tapHint: !!document.querySelector('.tap-hint'),
   }))
   console.log(i + 1, JSON.stringify(s))
 }

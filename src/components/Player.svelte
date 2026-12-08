@@ -70,10 +70,17 @@
   // so, with the browser's name, instead of spinning; if it turns up ready
   // later we carry on as normal.
   const READY_GRACE_MS = 15000
+  // How long YouTube may buffer after a play request without ever playing.
+  // On Yara's iPad (Dec 2026) YouTube refused the video stream (403s from
+  // googlevideo.com): the player flipped between buffering and unstarted for
+  // good, behind YouTube's own spinner. Past this we say so.
+  const STALL_MS = 25000
   // Stop this far before the end: YouTube's end screen appears at 0.
   const END_GUARD_S = 1.5
 
   let readyTimer: ReturnType<typeof setTimeout> | undefined
+  let stallTimer: ReturnType<typeof setTimeout> | undefined
+  let stalled = $state(false)
 
   onMount(() => {
     console.log(`[player] open ${videoId}`)
@@ -123,6 +130,7 @@
 
   onDestroy(() => {
     clearTimeout(readyTimer)
+    clearTimeout(stallTimer)
     device.watching(null)
     clearInterval(tick)
     clearTimeout(hideTimer)
@@ -185,6 +193,9 @@
       time = 0
     }
     phase = 'starting'
+    stalled = false
+    clearTimeout(stallTimer)
+    stallTimer = undefined
     player.playVideo()
     armStartTimer(fromTap)
   }
@@ -201,6 +212,24 @@
 
   function onState(s: number) {
     console.log(`[player] state ${s}`)
+    if (s === State.BUFFERING && (phase === 'starting' || phase === 'tap')) {
+      // Our tap took: YouTube is fetching the video. No "tap the video" hint;
+      // if it never gets to playing, say why instead of spinning.
+      clearTimeout(startTimer)
+      if (phase === 'tap') phase = 'starting'
+      stallTimer ??= setTimeout(() => {
+        if (phase !== 'starting') return
+        console.error(`[player] stalled: buffering ${STALL_MS / 1000}s without playing (${loadedId})`)
+        player?.pauseVideo()
+        stalled = true
+        phase = 'error'
+        errorText = "This video won't load right now."
+      }, STALL_MS)
+    }
+    if (s === State.PLAYING || s === State.ENDED || (s === State.PAUSED && phase !== 'starting')) {
+      clearTimeout(stallTimer)
+      stallTimer = undefined
+    }
     if (s === State.PLAYING) {
       phase = 'playing'
       clearTimeout(startTimer)
@@ -359,7 +388,10 @@
         <VideosBlocked onagain={() => location.reload()} />
       {:else}
         <p class="done">{errorText}</p>
-        {#if next}<button class="pill" onclick={goNext}>Next episode</button>{/if}
+        {#if stalled}
+          <p class="detail">YouTube isn't sending the video to this device. Grown-ups: this usually comes from a VPN, iCloud Private Relay, or Safari's Advanced Fingerprinting Protection set to All Browsing.</p>
+          <button class="pill" onclick={() => location.reload()}>Try again</button>
+        {:else if next}<button class="pill" onclick={goNext}>Next episode</button>{/if}
       {/if}
       <button class="pill" onclick={onback}>Back to episodes</button>
     </div>
@@ -560,6 +592,7 @@
     padding: 24px;
     text-align: center;
   }
+  .detail { max-width: 30em; font-size: 0.95rem; line-height: 1.45; opacity: 0.85; padding: 14px 18px; border-radius: 16px; background: rgba(10, 36, 34, 0.94); }
   .done { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; font-weight: 700; }
   .next {
     display: grid;
