@@ -27,11 +27,24 @@
 <body>
 <main>
   <h1>Player test</h1>
+  <p class="intro">Video: <span id="vids"></span></p>
   <p class="intro">Tap play on each player (ours have a Play button below; the others use YouTube's own play button). Each line says whether that player got to playing. Results go to Claude too.</p>
   <div class="grid" id="grid"></div>
 </main>
 <script>
-  const VIDEO = 'nE-hoTqf7X0'
+  // ?v=<id> picks the video. The links: one free worldwide (Blender's Big Buck
+  // Bunny) and the first episode of each catalog show, to tell a regional
+  // block from a broken player.
+  const CHOICES = [
+    ['Big Buck Bunny (worldwide)', 'aqz-KE-bpKQ'],
+    ['Wild Kratts', 'nE-hoTqf7X0'],
+    ['Octonauts', 'i2zoDtmOWp0'],
+    ['Zoboomafoo', 'MX6Z_HQHDeI'],
+    ['Nature Cat', '_7UAbn-3ojU'],
+  ]
+  const VIDEO = new URLSearchParams(location.search).get('v') || 'nE-hoTqf7X0'
+  document.getElementById('vids').innerHTML = CHOICES.map(([name, id]) =>
+    id === VIDEO ? `<b>${name}</b>` : `<a href="?v=${id}" style="color:var(--accent)">${name}</a>`).join(' · ')
   const VARIANTS = [
     { id: 'A', name: 'YouTube address, YouTube controls', host: 'https://www.youtube.com', controls: 1 },
     { id: 'B', name: 'nocookie address, YouTube controls', host: 'https://www.youtube-nocookie.com', controls: 1 },
@@ -58,7 +71,7 @@
       }).catch(() => {})
     }, 1000)
   }
-  log('[embed-test] open in ' + navigator.userAgent)
+  log('[embed-test] open ' + VIDEO + ' in ' + navigator.userAgent)
 
   const grid = document.getElementById('grid')
   const ui = {}
