@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YouLearn player test</title>
+<style>
+  /* A diagnostic page: four YouTube players that each differ from YouLearn's
+     in one setting, to find which one a device will actually play. */
+  :root { color-scheme: dark; --bg: #0f2e2c; --card: #17403d; --fg: #f4e9d0; --dim: #a9c2bb; --ok: #6fcf97; --bad: #ff8a75; --accent: #e5b84b; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  p.intro { color: var(--dim); margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+  .card { background: var(--card); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+  .card h2 { font-size: 1rem; margin: 0; }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+  .frame > div, .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--accent); color: #1d1608; font-weight: 700; font-size: 1rem; }
+  .status { font-weight: 700; }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  .states { color: var(--dim); font-size: 0.85rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Player test</h1>
+  <p class="intro">Tap play on each player (ours have a Play button below; the others use YouTube's own play button). Each line says whether that player got to playing. Results go to Claude too.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+  const VIDEO = 'nE-hoTqf7X0'
+  const VARIANTS = [
+    { id: 'A', name: 'YouTube address, YouTube controls', host: 'https://www.youtube.com', controls: 1 },
+    { id: 'B', name: 'nocookie address, YouTube controls', host: 'https://www.youtube-nocookie.com', controls: 1 },
+    { id: 'C', name: 'nocookie address, our controls (like YouLearn)', host: 'https://www.youtube-nocookie.com', controls: 0 },
+    { id: 'D', name: 'YouTube address, our controls', host: 'https://www.youtube.com', controls: 0 },
+  ]
+  const NAMES = { '-1': 'unstarted', 0: 'ended', 1: 'PLAYING', 2: 'paused', 3: 'buffering', 5: 'cued' }
+
+  // A paired device sends these lines to the server like the app's own logs.
+  let pairing = null
+  try { pairing = JSON.parse(localStorage.getItem('yl:device') || 'null') } catch {}
+  const queue = []
+  let flushTimer = null
+  function log(msg) {
+    console.log(msg)
+    if (!pairing) return
+    queue.push({ level: 'log', msg, ts: Date.now() })
+    clearTimeout(flushTimer)
+    flushTimer = setTimeout(() => {
+      fetch('/api/client-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pairing.token, 'X-Family': pairing.family },
+        body: JSON.stringify({ logs: queue.splice(0, 50) }),
+      }).catch(() => {})
+    }, 1000)
+  }
+  log('[embed-test] open in ' + navigator.userAgent)
+
+  const grid = document.getElementById('grid')
+  const ui = {}
+  for (const v of VARIANTS) {
+    const card = document.createElement('section')
+    card.className = 'card'
+    card.innerHTML = `<h2>${v.id}. ${v.name}</h2><div class="frame"><div id="p${v.id}"></div></div>
+      <div class="row">${v.controls ? '' : `<button id="b${v.id}">Play</button>`}<span class="status" id="s${v.id}">loading…</span></div>
+      <div class="states" id="t${v.id}"></div>`
+    grid.appendChild(card)
+    ui[v.id] = { status: card.querySelector('.status'), states: card.querySelector('.states'), seen: [], played: false }
+  }
+
+  window.onYouTubeIframeAPIReady = () => {
+    for (const v of VARIANTS) {
+      const u = ui[v.id]
+      const player = new YT.Player('p' + v.id, {
+        host: v.host,
+        videoId: VIDEO,
+        playerVars: { controls: v.controls, playsinline: 1, rel: 0, origin: location.origin },
+        events: {
+          onReady: () => {
+            u.status.textContent = v.controls ? 'ready: tap YouTube’s play button' : 'ready: tap Play'
+            log(`[embed-test] ${v.id} ready`)
+            const b = document.getElementById('b' + v.id)
+            if (b) b.onclick = () => { log(`[embed-test] ${v.id} play pressed`); player.playVideo() }
+          },
+          onStateChange: (e) => {
+            u.seen.push(NAMES[e.data] ?? e.data)
+            u.states.textContent = u.seen.join(' → ')
+            log(`[embed-test] ${v.id} state ${e.data}`)
+            if (e.data === 1 && !u.played) {
+              u.played = true
+              u.status.textContent = 'PLAYS ✓'
+              u.status.className = 'status ok'
+              log(`[embed-test] ${v.id} PLAYS`)
+            } else if (!u.played && u.seen.filter((s) => s === 'buffering').length >= 4) {
+              u.status.textContent = 'stuck buffering ✗'
+              u.status.className = 'status bad'
+            }
+          },
+          onError: (e) => {
+            u.status.textContent = 'YouTube error ' + e.data
+            u.status.className = 'status bad'
+            log(`[embed-test] ${v.id} error ${e.data}`)
+          },
+        },
+      })
+    }
+  }
+  const s = document.createElement('script')
+  s.src = 'https://www.youtube.com/iframe_api'
+  document.head.appendChild(s)
+</script>
+</body>
+</html>

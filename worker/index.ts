@@ -16,6 +16,7 @@ import { directory, familyStub, signedIn, type Env } from './auth'
 import type { FamilyInfo } from './directory'
 import { mcpAuth, mcpEndpoint } from './mcp'
 import { videoId } from './library'
+import embedTest from './pages/embed-test.html'
 import { checkVideos } from './videos'
 export { Family } from './family'
 export { Codes } from './codes'
@@ -139,6 +140,11 @@ export default {
       if (!device) return json({ error: 'That code is no longer valid.' }, 410)
       return json(device)
     }
+
+    // A diagnostic page: four YouTube players, each one setting away from
+    // YouLearn's, to see which one a device plays. Under /api/ so the
+    // service worker never swaps in the app for it.
+    if (url.pathname === '/api/embed-test') return new Response(embedTest, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
 
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404)
     return env.ASSETS.fetch(request)
