@@ -21,7 +21,7 @@
   import Icon from './Icon.svelte'
   import Countdown from './Countdown.svelte'
   import { device } from '../lib/remote.svelte'
-  import { createPlayer, State, type YTPlayer } from '../lib/youtube'
+  import { createPlayer, preferredHost, rememberHost, State, type Host, type YTPlayer } from '../lib/youtube'
   import { find, nextAfter, progress, thumb, type Video } from '../lib/library.svelte'
   import * as fs from '../lib/fullscreen'
   import { playerCheck } from '../lib/check.svelte'
@@ -32,7 +32,7 @@
   type Phase = 'loading' | 'poster' | 'starting' | 'tap' | 'playing' | 'paused' | 'ended' | 'error'
 
   let root: HTMLDivElement
-  let mountEl: HTMLDivElement
+  let frameEl: HTMLDivElement
   let player: YTPlayer | null = null
   let loadedId = ''
 
@@ -85,43 +85,55 @@
   // check, which an embedded player can't answer. Explains what helps.
   let refused = $state(false)
 
-  onMount(() => {
-    console.log(`[player] open ${videoId}`)
+  // The address the player loads from, and whether we already switched once
+  // on this episode (see youtube.ts).
+  let host: Host = preferredHost()
+  let switched = false
+  // Buffering then back to unstarted, over and over: YouTube refusing the
+  // stream. A few of those is enough to know.
+  let lastState = -2
+  let refusals = 0
+  const REFUSALS = 3
+
+  // Make YouTube's player in a fresh element inside the frame. Called on open
+  // and again when we switch address.
+  function mount() {
+    clearTimeout(readyTimer)
     readyTimer = setTimeout(() => {
       if (phase !== 'loading') return
-      console.error(`[player] not ready after ${READY_GRACE_MS / 1000}s (${videoId}, iframe: ${root?.querySelector('.frame iframe') ? 'yes' : 'no'})`)
+      console.error(`[player] not ready after ${READY_GRACE_MS / 1000}s (${loadedId} on ${host}, iframe: ${root?.querySelector('.frame iframe') ? 'yes' : 'no'})`)
       phase = 'error'
       blocked = true
       playerCheck.failed()
     }, READY_GRACE_MS)
-    canFull = fs.supported(root)
-    const off = fs.onChange(() => (isFull = fs.active()))
-    loadedId = videoId
-    createPlayer(mountEl, videoId, progress.startAt(videoId), {
+    const el = document.createElement('div')
+    frameEl.replaceChildren(el)
+    const start = progress.startAt(loadedId)
+    createPlayer(el, loadedId, start, {
       onReady: () => {
-        console.log('[player] ready')
+        console.log(`[player] ready on ${host}`)
         clearTimeout(readyTimer)
         blocked = false
-        duration = player?.getDuration() || video?.duration || 0
-        time = progress.startAt(videoId)
+        duration = player?.getDuration() || find(loadedId)?.video.duration || 0
+        time = start
         // Coming from a tap on an episode card, so try to start right away.
         // Browsers that won't autoplay leave us on the poster.
         requestPlay(false)
       },
       onState,
       onError: (code) => {
-        console.error(`[player] YouTube error ${code} (${loadedId})`)
-        phase = 'error'
+        console.error(`[player] YouTube error ${code} (${loadedId} on ${host})`)
         // 101/150 mean "not embeddable", but every video we list was checked
         // embeddable when added. In practice it's YouTube's bot check: on a
         // connection YouTube distrusts it answers "Sign in to confirm you're
         // not a bot" with error 150, for every video (Portugal, Dec 2026).
-        if (code === 101 || code === 150) refused = true
-        errorText = refused ? "YouTube won't play videos here right now." : "This episode didn't load."
+        if (code === 101 || code === 150) return refuse(`error ${code}`)
+        phase = 'error'
+        errorText = "This episode didn't load."
       },
-    })
+    }, host)
       .then((p) => {
-        console.log('[player] api loaded, frame made')
+        console.log(`[player] api loaded, frame made on ${host}`)
         player = p
       })
       .catch((e) => {
@@ -129,6 +141,40 @@
         phase = 'error'
         errorText = "Couldn't reach YouTube. Check the internet and try again."
       })
+  }
+
+  // YouTube refused to play here. Try the other address once; if that
+  // refuses too, say so.
+  function refuse(why: string) {
+    clearTimeout(stallTimer)
+    stallTimer = undefined
+    clearTimeout(startTimer)
+    if (!switched) {
+      switched = true
+      const from = host
+      host = host === 'nocookie' ? 'youtube' : 'nocookie'
+      console.log(`[player] refused on ${from} (${why}), trying ${host}`)
+      try { player?.destroy() } catch {}
+      player = null
+      refusals = 0
+      lastState = -2
+      phase = 'loading'
+      mount()
+      return
+    }
+    console.error(`[player] refused on ${host} too (${why})`)
+    player?.pauseVideo()
+    refused = true
+    phase = 'error'
+    errorText = "YouTube won't play videos here right now."
+  }
+
+  onMount(() => {
+    console.log(`[player] open ${videoId} on ${host}`)
+    canFull = fs.supported(root)
+    const off = fs.onChange(() => (isFull = fs.active()))
+    loadedId = videoId
+    mount()
     window.addEventListener('keydown', onKey)
     return () => {
       off()
@@ -161,6 +207,10 @@
     time = progress.startAt(id)
     duration = find(id)?.video.duration ?? 0
     phase = 'starting'
+    // A new episode gets its own chance to switch address.
+    switched = false
+    refusals = 0
+    lastState = -2
     player?.loadVideoById({ videoId: id, startSeconds: time })
     armStartTimer(true)
   }
@@ -227,18 +277,28 @@
       if (phase === 'tap') phase = 'starting'
       stallTimer ??= setTimeout(() => {
         if (phase !== 'starting') return
-        console.error(`[player] stalled: buffering ${STALL_MS / 1000}s without playing (${loadedId})`)
-        player?.pauseVideo()
-        refused = true
-        phase = 'error'
-        errorText = "YouTube won't play videos here right now."
+        refuse(`buffering ${STALL_MS / 1000}s without playing`)
       }, STALL_MS)
     }
+    if (s === State.UNSTARTED && lastState === State.BUFFERING && phase === 'starting') {
+      refusals++
+      if (refusals >= REFUSALS) {
+        lastState = s
+        return refuse(`stream refused ${refusals} times`)
+      }
+    }
+    lastState = s
     if (s === State.PLAYING || s === State.ENDED || (s === State.PAUSED && phase !== 'starting')) {
       clearTimeout(stallTimer)
       stallTimer = undefined
     }
     if (s === State.PLAYING) {
+      refusals = 0
+      // This address plays here: start with it next time.
+      if (host !== preferredHost()) {
+        console.log(`[player] ${host} plays here, remembering it`)
+        rememberHost(host)
+      }
       phase = 'playing'
       clearTimeout(startTimer)
       duration = player?.getDuration() || duration
@@ -355,7 +415,7 @@
 </script>
 
 <div class="player" class:hide-cursor={!showControls} bind:this={root}>
-  <div class="frame"><div bind:this={mountEl}></div></div>
+  <div class="frame" bind:this={frameEl}></div>
   <Countdown />
 
   {#if covered}

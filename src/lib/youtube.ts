@@ -42,15 +42,44 @@ function loadApi(): Promise<void> {
   return loading
 }
 
+// Where the player loads from. nocookie first: it keeps YouTube's cookies
+// off her device, and it's the only address a site filter like Family Link
+// needs to allow. But YouTube's bot check can distrust one and not the other
+// on the same connection (Portugal, Dec 2026: nocookie got "Sign in to
+// confirm you're not a bot", youtube.com played), so the player falls back to
+// the other once and the device remembers whichever played.
+export type Host = 'nocookie' | 'youtube'
+export const HOSTS: Record<Host, string> = {
+  nocookie: 'https://www.youtube-nocookie.com',
+  youtube: 'https://www.youtube.com',
+}
+const HOST_KEY = 'yl:yt-host'
+
+export function preferredHost(): Host {
+  try {
+    return localStorage.getItem(HOST_KEY) === 'youtube' ? 'youtube' : 'nocookie'
+  } catch {
+    return 'nocookie'
+  }
+}
+
+export function rememberHost(h: Host) {
+  try {
+    if (h === 'nocookie') localStorage.removeItem(HOST_KEY)
+    else localStorage.setItem(HOST_KEY, h)
+  } catch {}
+}
+
 export async function createPlayer(
   el: HTMLElement,
   videoId: string,
   start: number,
-  events: { onReady: () => void; onState: (s: number) => void; onError: (code: number) => void }
+  events: { onReady: () => void; onState: (s: number) => void; onError: (code: number) => void },
+  host: Host = 'nocookie'
 ): Promise<YTPlayer> {
   await loadApi()
   return new window.YT!.Player(el, {
-    host: 'https://www.youtube-nocookie.com',
+    host: HOSTS[host],
     videoId,
     width: '100%',
     height: '100%',

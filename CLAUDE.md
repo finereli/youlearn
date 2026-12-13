@@ -56,7 +56,13 @@ can't answer YouTube's bot check, so it refuses with 150/101 or refuses the
 stream (403s, buffering forever). Both now show one card, "YouTube won't play
 videos here right now", telling grown-ups that mobile data, restarting the
 router or waiting usually helps (a VPN can cause it). We only list videos
-checked embeddable, so 150 is treated as this refusal. A datacenter address gets the same 403s, which
+checked embeddable, so 150 is treated as this refusal. On that Wi-Fi the
+embed test showed YouTube distrusting only the nocookie address (youtube.com
+played), so on a refusal the player switches to the other address once
+(`refuse()` in Player.svelte, hosts in `src/lib/youtube.ts`) and the device
+remembers whichever played (`yl:yt-host`). A refusal is error 150/101, three
+buffering-then-unstarted loops, or 25s of buffering. Family Link only needs
+nocookie allowed, so youtube.com is the fallback, never the default. A datacenter address gets the same 403s, which
 is how `DEVICE='iPad Pro 11 landscape' PLAY=1 SECONDS=30 node
 test/android-play.mjs` shows the message here.
 
