@@ -13,6 +13,7 @@
 // parent's console and every paired device hold a WebSocket to it; a tap on
 // the parent's phone changes the state there and reaches the iPad at once.
 import { directory, familyStub, signedIn, type Env } from './auth'
+import { serveArt } from './catalog'
 import type { FamilyInfo } from './directory'
 import { mcpAuth, mcpEndpoint } from './mcp'
 import { videoId } from './library'
@@ -140,6 +141,9 @@ export default {
       if (!device) return json({ error: 'That code is no longer valid.' }, 410)
       return json(device)
     }
+
+    // Pictures of catalog shows added since the app was built (catalog.ts).
+    if (url.pathname.startsWith('/api/art/') && request.method === 'GET') return serveArt(env.DB, url.pathname)
 
     // A diagnostic page: four YouTube players, each one setting away from
     // YouLearn's, to see which one a device plays. Under /api/ so the

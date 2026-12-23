@@ -14,7 +14,7 @@ import { login } from './account.svelte'
 import { startClientLog } from './client-log'
 import { playerCheck } from './check.svelte'
 import { library } from './library.svelte'
-import type { Library } from '../../worker/library'
+import type { CatalogCard, Library } from '../../worker/library'
 
 const DEVICE_KEY = 'yl:device'
 const DEADLINE_KEY = 'yl:deadline'
@@ -202,6 +202,7 @@ class Family {
   children = $state<ChildState[]>([])
   devices = $state<DeviceInfo[]>([])
   libraries = $state<Record<string, Library>>({})
+  catalog = $state<CatalogCard[]>([])
   loaded = $state(false)
   offset = 0 // server clock minus ours
   code = $state<{ child: string; code: string; exp: number; shown: number } | null>(null)
@@ -302,6 +303,8 @@ class Family {
           if (code && m.devices.some((d) => d.child === code.child && d.created - this.offset >= code.shown - 1000)) this.code = null
         } else if (m.type === 'library') {
           this.libraries = { ...this.libraries, [m.child]: m.library }
+        } else if (m.type === 'catalog') {
+          this.catalog = m.shows
         } else if (m.type === 'code') {
           this.code = { child: m.child, code: m.code, exp: m.exp - this.offset, shown: Date.now() }
         } else if (m.type === 'auth:fail') {

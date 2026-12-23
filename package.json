@@ -12,7 +12,8 @@
     "library": "python3 -I scripts/build-shows.py",
     "icon": "./scripts/icons.sh",
     "test:e2e": "node test/e2e.mjs",
-    "test:timer": "node test/finish.mjs"
+    "test:timer": "node test/finish.mjs",
+    "test:catalog": "node test/catalog.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6.2.1",

@@ -22,6 +22,16 @@ export default defineConfig({
         includeAssets: ['icons/*.png', 'shows/*.jpg'],
         // The show art is part of the home page: precache it with the shell.
         globPatterns: ['**/*.{js,css,html,png,svg,jpg}'],
+        // Pictures of shows added to the catalog since this build: kept once seen.
+        workbox: {
+          runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && url.pathname.startsWith('/api/art/'),
+              handler: 'CacheFirst',
+              options: { cacheName: 'show-art', expiration: { maxEntries: 100 }, cacheableResponse: { statuses: [200] } },
+            },
+          ],
+        },
         manifest: {
           name: 'YouLearn',
           short_name: 'YouLearn',

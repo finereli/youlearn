@@ -5,10 +5,16 @@
 // uploads are real full episodes, what season each belongs to) with its own
 // search; the server only refuses what can't work: unknown ids, videos that
 // can't be played outside YouTube, ids that don't belong.
+//
+// One account, the CATALOG_OWNER secret, also gets the tools that change the
+// shared catalog, which reaches every family. For everyone else those tools
+// don't exist: they aren't listed, and calling one is an unknown tool.
 import { makeMcpAuth } from '../shared/functions/mcp-auth'
 import { fail, makeMcpEndpoint, type McpTool } from '../shared/functions/mcp-server'
 import { directory, familyStub, signedIn, type Env } from './auth'
-import { CATALOG, EXTRAS_ID, slug, thumb, videoId, type Library, type Season, type Show, type Video } from './library'
+import { announce, copyArt, getVersion, hasArt, history, isCatalogOwner, saveShow, undo } from './catalog'
+import { MAX_VIDEOS } from './family'
+import { EXTRAS_ID, slug, thumb, videoId, type Library, type Season, type Show, type Video } from './library'
 import { checkVideos } from './videos'
 
 export function mcpAuth(env: Env) {
@@ -146,6 +152,38 @@ async function checked(stub: ReturnType<typeof familyStub>, inputs: VideoIn[]) {
   return { videos, problems }
 }
 
+type SeasonIn = { id?: string; title?: string; videos?: VideoIn[] }
+
+// A show's seasons as an agent gives them, with every video checked, or what
+// to fix. Seasons keep the ids they come with: devices remember which season
+// a child was last in by its id.
+async function buildSeasons(
+  stub: ReturnType<typeof familyStub>,
+  input: unknown,
+  seasonId = (n: number) => `s${n}`
+): Promise<{ seasons: Season[]; ids: Set<string> } | { problems: unknown }> {
+  const seasonsIn = Array.isArray(input) ? (input as SeasonIn[]) : []
+  if (!seasonsIn.length || seasonsIn.some((s) => !Array.isArray(s?.videos) || !s.videos.length)) return { problems: 'Give at least one season, each with at least one video.' }
+  const all = await checked(stub, seasonsIn.flatMap((s) => s.videos!))
+  if (all.problems.length) return { problems: { saved: false, fix_these: all.problems } }
+  const byId = new Map(all.videos.map((v) => [v.id, v]))
+  const ids = new Set<string>()
+  const dupes: string[] = []
+  const seasons = seasonsIn.map((s, i) => ({
+    id: s.id ? String(s.id).slice(0, 60) : seasonId(i + 1),
+    title: String(s.title || `Season ${i + 1}`).slice(0, 60),
+    videos: s.videos!.flatMap((v) => {
+      const vid = videoId(String(typeof v === 'string' ? v : (v.id ?? v.url ?? '')))!
+      if (ids.has(vid)) return dupes.push(vid), []
+      ids.add(vid)
+      return [byId.get(vid)!]
+    }),
+  }))
+  if (dupes.length) return { problems: { saved: false, fix_these: dupes.map((d) => `${d}: appears more than once`) } }
+  if (new Set(seasons.map((s) => s.id)).size < seasons.length) return { problems: 'Two seasons have the same id.' }
+  return { seasons, ids }
+}
+
 const videoItem = {
   oneOf: [
     { type: 'string', description: 'A video id (11 characters) or YouTube link' },
@@ -199,8 +237,8 @@ const tools: McpTool<Ctx>[] = [
     description: 'Shows already built and checked by hand (only full episodes, in season order), and whether each is in the library.',
     inputSchema: { type: 'object', properties: {} },
     run: async (args, ctx) => {
-      const { library: lib } = await scope(ctx, args.child)
-      return CATALOG.map((s) => ({
+      const { stub, library: lib } = await scope(ctx, args.child)
+      return (await stub.catalog()).map((s) => ({
         id: s.id,
         title: s.title,
         seasons: s.seasons.map((x) => `${x.title}: ${x.videos.length}`),
@@ -242,27 +280,11 @@ const tools: McpTool<Ctx>[] = [
     run: async (args, ctx) => {
       const title = String(args.title ?? '').trim().slice(0, 80)
       if (!title) return fail('Give the show a title.')
-      const seasonsIn = Array.isArray(args.seasons) ? (args.seasons as { title?: string; videos?: VideoIn[] }[]) : []
-      if (!seasonsIn.length || seasonsIn.some((s) => !Array.isArray(s.videos) || !s.videos.length)) return fail('Give at least one season, each with at least one video.')
       const { stub, child, library: lib } = await scope(ctx, args.child)
-      const id = args.id ? String(args.id) : uniqueId(slug(title), lib)
-
-      const all = await checked(stub, seasonsIn.flatMap((s) => s.videos!))
-      if (all.problems.length) return fail({ saved: false, fix_these: all.problems })
-      const byId = new Map(all.videos.map((v) => [v.id, v]))
-      const seen = new Set<string>()
-      const dupes: string[] = []
-      const seasons: Season[] = seasonsIn.map((s, i) => ({
-        id: `s${i + 1}`,
-        title: String(s.title || `Season ${i + 1}`).slice(0, 60),
-        videos: s.videos!.flatMap((v) => {
-          const vid = videoId(String(typeof v === 'string' ? v : (v.id ?? v.url ?? '')))!
-          if (seen.has(vid)) return dupes.push(vid), []
-          seen.add(vid)
-          return [byId.get(vid)!]
-        }),
-      }))
-      if (dupes.length) return fail({ saved: false, fix_these: dupes.map((d) => `${d}: appears more than once`) })
+      const built = await buildSeasons(stub, args.seasons)
+      if ('problems' in built) return fail(built.problems)
+      const { seasons, ids: seen } = built
+      const id = args.id ? String(args.id) : uniqueId(slug(title), lib, await stub.catalog())
 
       const art = args.art_video ? videoId(String(args.art_video)) : null
       if (args.art_video && (!art || !seen.has(art))) return fail('art_video must be one of the show\'s own videos.')
@@ -316,20 +338,123 @@ const tools: McpTool<Ctx>[] = [
   },
 ]
 
-function uniqueId(base: string, lib: Library) {
-  const taken = new Set([...lib.shows.map((s) => s.id), ...CATALOG.map((s) => s.id), EXTRAS_ID])
+function uniqueId(base: string, lib: Library, catalog: Show[]) {
+  const taken = new Set([...lib.shows.map((s) => s.id), ...catalog.map((s) => s.id), EXTRAS_ID])
   let id = base
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`
   return id
 }
 
+// --- the shared catalog, for its owner ----------------------------------------
+
+// The picture for a card: a copy of any image on the web, a video's
+// thumbnail, or one we already have. Nothing given keeps the show's picture.
+async function pickArt(env: Env, given: unknown, current: Show | null, ids: Set<string>): Promise<{ art: string } | { error: string }> {
+  const a = String(given ?? '').trim()
+  if (!a) return { art: current?.art ?? thumb([...ids][0], 'hq') }
+  if (a === current?.art || a.startsWith('https://i.ytimg.com/vi/')) return { art: a }
+  if (a.startsWith('/')) return (await hasArt(env, a)) ? { art: a } : { error: `There's no picture at ${a} on YouLearn. Give art as an https link to the image and it will be copied here.` }
+  const video = videoId(a)
+  if (video) return ids.has(video) ? { art: thumb(video, 'hq') } : { error: "An art video must be one of the show's own videos." }
+  if (!a.startsWith('https://')) return { error: 'art is an https link to an image, or the id of one of the show\'s videos.' }
+  return copyArt(env.DB, a)
+}
+
+const catalogTools: McpTool<Ctx>[] = [
+  {
+    name: 'get_catalog_show',
+    description: 'A show in the shared catalog, complete, in the shape save_catalog_show takes, and its saved versions, newest first. Give a version to see that one.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, version: { type: 'number' } }, required: ['id'] },
+    run: async ({ id, version }, { env }) => {
+      const versions = await history(env.DB, String(id))
+      if (!versions.length) return fail(`"${id}" has never been in the catalog. list_catalog shows the ids.`)
+      const s = await getVersion(env.DB, String(id), version == null ? undefined : Number(version))
+      if (!s && version != null) return fail(`"${id}" has no version ${version}.`)
+      return { show: s, versions }
+    },
+  },
+  {
+    name: 'save_catalog_show',
+    description:
+      "Add a show to the shared catalog, or replace the whole show with the same id. It reaches EVERY family within seconds: children whose shows were never changed see it at once, and other parents can add it. To change a show, start from get_catalog_show. Every video is checked first; if any fail, nothing is saved. undo_catalog_show takes it back. The guide's rules for shows apply.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Lowercase letters, digits and dashes, e.g. "wildkratts"' },
+        title: { type: 'string' },
+        channel: { type: 'string', description: 'The official channel, e.g. "@WildKratts"' },
+        art: {
+          type: 'string',
+          description: "The card picture, 2:1, ideally 1200x600: an https link to an image (copied to YouLearn), or the id of one of the show's videos for its thumbnail. Left out, the show keeps its picture; a new one gets its first video's.",
+        },
+        seasons: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'Keep the ids an existing show has. Made up if left out.' },
+              title: { type: 'string' },
+              videos: { type: 'array', items: videoItem },
+            },
+            required: ['title', 'videos'],
+          },
+        },
+        note: { type: 'string', description: 'What changed, for the version list' },
+      },
+      required: ['id', 'title', 'seasons'],
+    },
+    run: async (args, ctx) => {
+      const { env } = ctx
+      const id = String(args.id ?? '')
+      if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) || id === EXTRAS_ID) return fail('id must be lowercase letters, digits and dashes, up to 40, and not "extras".')
+      const title = String(args.title ?? '').trim().slice(0, 80)
+      if (!title) return fail('Give the show a title.')
+      const built = await buildSeasons(await family(ctx), args.seasons, (n) => `${id}-s${n}`)
+      if ('problems' in built) return fail(built.problems)
+      if (built.ids.size > MAX_VIDEOS) return fail(`A show holds at most ${MAX_VIDEOS} videos.`)
+      const art = await pickArt(env, args.art, await getVersion(env.DB, id), built.ids)
+      if ('error' in art) return fail(art.error)
+      const channel = String(args.channel ?? '').trim().slice(0, 80)
+      const version = await saveShow(env.DB, { id, title, ...(channel && { channel }), art: art.art, seasons: built.seasons }, String(args.note ?? '').slice(0, 200))
+      return { saved: true, show: id, version, episodes: built.ids.size, art: art.art, families: await announce(env) }
+    },
+  },
+  {
+    name: 'undo_catalog_show',
+    description:
+      'Take back the last change to a catalog show, for every family. Undoing a show that was just added takes it out of the catalog. Give a version (from get_catalog_show) to bring that one back instead.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, version: { type: 'number' } }, required: ['id'] },
+    run: async ({ id, version }, { env }) => {
+      const show = String(id)
+      if (version != null) {
+        const old = await getVersion(env.DB, show, Number(version))
+        if (!old) return fail(`"${show}" has no version ${version}. get_catalog_show lists them.`)
+        const v = await saveShow(env.DB, old, `version ${version} again`)
+        return { show, live_version: v, same_as: Number(version), families: await announce(env) }
+      }
+      const r = await undo(env.DB, show)
+      if ('error' in r) return fail(r.error)
+      return { show, live_version: r.live ?? 'none: it is out of the catalog', families: await announce(env) }
+    },
+  },
+]
+
 export function mcpEndpoint(env: Env) {
+  const auth = mcpAuth(env)
+  const familyTools = tools.map((t) => (t.name === 'guide' || t.name === 'list_children' ? t : withChild(t)))
+  return async (request: Request, db: D1Database) => {
+    const email = request.method === 'POST' ? await auth.bearerSub(request, db) : null
+    return endpoint(auth, env, email && isCatalogOwner(env, email) ? [...familyTools, ...catalogTools] : familyTools)(request, db)
+  }
+}
+
+function endpoint(auth: ReturnType<typeof mcpAuth>, env: Env, tools: McpTool<Ctx>[]) {
   return makeMcpEndpoint<Ctx>({
-    auth: mcpAuth(env),
+    auth,
     name: 'youlearn',
     instructions:
       "YouLearn: the shows and videos a parent's child can watch, without the rest of YouTube. Call guide first: it has the rules (full episodes from official channels, one per episode, seasons in order). Changes reach the child's devices at once.",
-    tools: tools.map((t) => (t.name === 'guide' || t.name === 'list_children' ? t : withChild(t))),
+    tools,
     context: (email) => ({ env, email }),
   })
 }

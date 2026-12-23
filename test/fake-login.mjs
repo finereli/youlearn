@@ -3,10 +3,13 @@
 // LOGIN_ISSUER=http://localhost:8790 (in .dev.vars) to trust it.
 //   node test/fake-login.mjs            serves on :8790
 //   GET /mint?email=...&aud=...         returns a saved-login object
+//   POST /exchange {"code": email}      signs in whoever the code names, for
+//                                       approving an MCP agent as them
 import { createServer } from 'node:http'
 import { webcrypto as crypto } from 'node:crypto'
 
-const ISSUER = 'http://localhost:8790'
+const PORT = Number(process.env.PORT || 8790)
+const ISSUER = `http://localhost:${PORT}`
 const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
 const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'test', alg: 'ES256', use: 'sig' }
 const b64u = (b) => Buffer.from(b).toString('base64url')
@@ -25,6 +28,12 @@ createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json')
   if (url.pathname === '/jwks.json') return res.end(JSON.stringify({ keys: [jwk] }))
   if (url.pathname === '/mint') return res.end(JSON.stringify(await mint(url.searchParams.get('email'), url.searchParams.get('aud'))))
+  if (url.pathname === '/exchange') {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    const { token } = await mint(JSON.parse(body).code, 'http://localhost:8787')
+    return res.end(JSON.stringify({ token }))
+  }
   res.statusCode = 404
   res.end('{}')
-}).listen(8790, () => console.log('fake login on :8790'))
+}).listen(PORT, () => console.log(`fake login on :${PORT}`))

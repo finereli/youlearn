@@ -1,9 +1,10 @@
 // The shows, their seasons and episodes, and per-episode progress. The
 // library is the family's (worker/library.ts): it arrives over the family
 // socket and is kept here for the next launch, offline included. Before the
-// first one arrives, the catalog stands in. Progress lives in localStorage on
-// each device.
-import { CATALOG, EXTRAS_ID, thumb, type Library, type Season, type Show, type Video } from '../../worker/library'
+// first one arrives there are no shows, which nobody sees: a device that was
+// just paired is locked, and its library arrives before its first unlock.
+// Progress lives in localStorage on each device.
+import { EXTRAS_ID, thumb, type Library, type Season, type Show, type Video } from '../../worker/library'
 
 export { thumb, type Season, type Show, type Video }
 
@@ -25,7 +26,7 @@ function cached(): Library | null {
 }
 
 class LibraryStore {
-  data = $state<Library>(cached() ?? { shows: CATALOG, extras: [] })
+  data = $state<Library>(cached() ?? { shows: [], extras: [] })
 
   // The shows on the home page, with "More videos" as one more show at the
   // end when there are any.

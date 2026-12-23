@@ -6,20 +6,18 @@
   import SettingsPage from '$shared/ui/SettingsPage.svelte'
   import ConfirmButton from '$shared/ui/ConfirmButton.svelte'
   import { family } from '../../lib/remote.svelte'
-  import { CATALOG, thumb, type Show } from '../../../worker/library'
+  import { episodeCount, thumb } from '../../../worker/library'
   import type { ChildState } from '../../../worker/protocol'
 
   let { child }: { child: ChildState | null } = $props()
 
   const lib = $derived(child ? (family.libraries[child.id] ?? null) : null)
-  const missing = $derived(lib ? CATALOG.filter((c) => !lib.shows.some((s) => s.id === c.id)) : [])
+  const missing = $derived(lib ? family.catalog.filter((c) => !lib.shows.some((s) => s.id === c.id)) : [])
   const name = $derived(child?.name ?? 'your child')
 
   let link = $state('')
   let busy = $state(false)
   let error = $state('')
-
-  const episodes = (s: Show) => s.seasons.reduce((n, x) => n + x.videos.length, 0)
 
   async function edit(change: Omit<Parameters<typeof family.edit>[0], 'child'>) {
     if (!child) return false
@@ -46,7 +44,7 @@
               <img class="art" src={s.art} alt="" loading="lazy" />
               <span class="grow">
                 <span class="name">{s.title}</span>
-                <span class="sub">{episodes(s)} episodes{s.catalog ? '' : ' · your own'}</span>
+                <span class="sub">{episodeCount(s)} episodes{s.catalog ? '' : ' · your own'}</span>
               </span>
               <ConfirmButton class="row-btn" confirmLabel="Remove?" onconfirm={() => edit({ op: 'remove-show', id: s.id })}>Remove</ConfirmButton>
             </li>
@@ -67,7 +65,7 @@
               <img class="art" src={s.art} alt="" loading="lazy" />
               <span class="grow">
                 <span class="name">{s.title}</span>
-                <span class="sub">{episodes(s)} episodes</span>
+                <span class="sub">{s.episodes} episodes</span>
               </span>
               <button class="row-btn add" disabled={busy} onclick={() => edit({ op: 'add-show', id: s.id })}>Add</button>
             </li>

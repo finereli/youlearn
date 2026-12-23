@@ -147,14 +147,14 @@ Each child has their own library, kept in the family's Durable Object
 (`worker/family.ts`, storage key `library:<child id>`; the older family-wide
 `library` key belongs to the first child) and sent over the family socket to
 the consoles and that child's devices on connect and after every change. Devices keep the last one in
-localStorage (`yl:library`) for offline launches; before the first one
-arrives, the catalog stands in. Types and helpers shared by both sides are in
+localStorage (`yl:library`) for offline launches. Types and helpers shared by both sides are in
 `worker/library.ts`.
 
 A library is an ordered list of shows plus "More videos" (single videos, shown
 as one more card on her home page). A show is either a catalog id, resolved on
 read so catalog fixes reach every family, or the family's own copy. A child
-whose library was never touched gets the whole catalog. Every video added goes
+whose library was never touched gets the whole catalog, new shows included;
+the first edit pins the shows they have then. Every video added goes
 through `check()`: YouTube's oEmbed must say it exists and can be embedded
 (401 means blocked), 40 per Durable Object call to stay under the free plan's
 50 outbound requests, with good answers cached per family.
@@ -176,8 +176,39 @@ Parents change it two ways:
 
 ### The catalog
 
-The shows we built by hand, `worker/catalog.json`, built by `npm run library`
-(`scripts/build-shows.py`) from files in `content/`:
+The shared shows are data in D1 (`migrations/0002_catalog.sql`,
+`worker/catalog.ts`): adding or changing one needs no merge or deploy. The
+account named by the `CATALOG_OWNER` secret (an email) gets three more MCP
+tools; for anyone else, co-parents included, they don't exist:
+
+- `save_catalog_show` takes a whole show in the one-show shape of
+  `catalog.json` (id, title, channel, art, seasons with ids and videos),
+  checks every video, and saves it as a new version
+- `get_catalog_show` gives a show in that same shape, plus its versions
+- `undo_catalog_show` takes back the last change (for a show just added, that
+  takes it out), or brings back a version by number. The first five shows
+  can't be undone away
+
+A card's picture is an https link to an image, which the server copies into D1
+and serves from `/api/art/<hash>` (devices cache it for offline), or one of
+the show's videos for its thumbnail. `/shows/<id>.jpg` works only for pictures
+already deployed.
+
+After a change the Worker calls every family's Durable Object (`announce()`),
+which reads the catalog again and sends the new library only to children whose
+shows changed. A family that missed the call catches up when anyone connects.
+Each family keeps its last good copy (storage key `catalog`), so a failed or
+empty D1 read changes nothing on a child's device; a family that never read D1
+gets `worker/catalog.json`, the first five shows. That file is only this
+fallback: don't add shows to it. `npm run test:catalog` (after a build) covers
+all of it and starts its own servers.
+
+To add a show: list the channel with `scripts/fetch-channel.py`, pick the
+episodes by the rules below, and call `save_catalog_show`. No code per show.
+
+The first five were built by `npm run library` (`scripts/build-shows.py`,
+kept for its matching rules; its output no longer reaches anyone) from files
+in `content/`:
 
 - `raw/<channel>.jsonl`: every upload of a channel, from
   `scripts/fetch-channel.py <@handle>` (scrapes the public page and follows
@@ -193,7 +224,7 @@ shorts and promos are filtered out, and each episode appears once. Each show
 has its own rules in `build-shows.py` (Zoboomafoo uses the episode number in
 its titles; Nature Cat comes from Scholastic's half-episodes plus PBS KIDS).
 
-Show art lives in `public/shows/<id>.jpg`, 1200x600, cropped from the
+Their art lives in `public/shows/<id>.jpg`, 1200x600, cropped from the
 official channels' banners (Nature Cat from a PBS KIDS clip thumbnail).
 
 Nat Geo Animals is one show with a series where a season would go

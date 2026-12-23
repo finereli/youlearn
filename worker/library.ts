@@ -2,11 +2,10 @@
 //
 // A family's library is an ordered list of shows plus "More videos", single
 // videos that belong to no show. A show is either a reference to the catalog
-// (the shows we built by hand from the official channels, catalog.json) or
+// (the shows we built by hand from the official channels, catalog.ts) or
 // the family's own, made by a parent or their agent. A catalog reference is
 // stored as its id and resolved on read, so fixes to the catalog reach every
 // family; editing it turns it into the family's own copy.
-import catalog from './catalog.json'
 
 export interface Video {
   id: string
@@ -37,15 +36,23 @@ export interface StoredLibrary {
   extras: Video[]
 }
 
-export const CATALOG: Show[] = (catalog as { shows: Show[] }).shows.map((s) => ({ ...s, catalog: true }))
+// A catalog show as the console offers it: the card, without the episodes.
+export interface CatalogCard {
+  id: string
+  title: string
+  art: string
+  episodes: number
+}
+
 export const EXTRAS_ID = 'extras'
 
-// A family that never touched its library gets the whole catalog.
-export const DEFAULT_LIBRARY: StoredLibrary = { shows: CATALOG.map((s) => s.id), extras: [] }
+export const episodeCount = (s: Show) => s.seasons.reduce((n, x) => n + x.videos.length, 0)
 
-export function resolve(stored: StoredLibrary): Library {
+// A child whose library was never touched (null) gets the whole catalog.
+export function resolve(stored: StoredLibrary | null, catalog: Show[]): Library {
+  if (!stored) return { shows: catalog, extras: [] }
   return {
-    shows: stored.shows.map((s) => (typeof s === 'string' ? CATALOG.find((c) => c.id === s) : s)).filter((s): s is Show => !!s),
+    shows: stored.shows.map((s) => (typeof s === 'string' ? catalog.find((c) => c.id === s) : s)).filter((s): s is Show => !!s),
     extras: stored.extras,
   }
 }

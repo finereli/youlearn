@@ -5,7 +5,9 @@ Inputs, all under content/:
   raw/<channel>.jsonl   every upload of a channel (scripts/fetch-channel.py)
   wiki/<show>.wiki      the show's Wikipedia episode list (wikitext)
   <playlist>.json       ready-made season playlists (scripts/fetch-playlist.py)
-Output: worker/catalog.json, the shows the app lists.
+Output: worker/catalog.json, the first five shows. The live catalog is in D1
+now and this file only its fallback: new shows and changes go through the
+save_catalog_show MCP tool (worker/catalog.ts), not here.
 
 Only single full episodes go in: no compilations, marathons, "best of",
 shorts or promos. A video counts when its length fits one episode and its

@@ -48,6 +48,10 @@ export class Directory extends DurableObject<Env> {
     return !!(await this.ctx.storage.get(`family:${id}`))
   }
 
+  async families(): Promise<string[]> {
+    return [...(await this.ctx.storage.list({ prefix: 'family:' })).keys()].map((k) => k.slice('family:'.length))
+  }
+
   // 'open', 'full' (the limit is reached) or 'closed'.
   async signups(): Promise<'open' | 'full' | 'closed'> {
     if (this.env.SIGNUPS !== 'open') return 'closed'

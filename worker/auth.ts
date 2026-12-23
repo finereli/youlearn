@@ -4,13 +4,14 @@ import { verifyLoginToken, type LoginClaims } from './verify-login'
 
 export interface Env {
   ASSETS: Fetcher
-  DB: D1Database // MCP agents and their tokens (migrations/)
+  DB: D1Database // MCP agents and their tokens, and the catalog (migrations/)
   FAMILY: DurableObjectNamespace<import('./family').Family>
   CODES: DurableObjectNamespace<import('./codes').Codes>
   DIRECTORY: DurableObjectNamespace<import('./directory').Directory>
   SIGNUPS?: string // "open" lets anyone signed in start a family
   SIGNUP_LIMIT?: string // how many new families, once open
   SEED_FAMILY?: string // secret: the first family, {"owner": email, "parents": [emails]}
+  CATALOG_OWNER?: string // secret: the email of the one account that may change the shared catalog
   LOGIN_ISSUER?: string // a stand-in login service, for tests only
 }
 
