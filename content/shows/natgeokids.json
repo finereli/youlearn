@@ -1,0 +1,228 @@
+{
+ "id": "natgeokids",
+ "title": "Nat Geo Kids",
+ "channel": "@natgeokids",
+ "art": "/shows/natgeokids.jpg",
+ "seasons": [
+  {
+   "id": "natgeokids-super-animals",
+   "title": "Super Animals",
+   "videos": [
+    {
+     "id": "Xytw4wAWDMg",
+     "title": "Jaguar Jungle Superpowers",
+     "duration": 1271
+    },
+    {
+     "id": "qXYbLIEspqE",
+     "title": "The Ocean's Wildest Animals",
+     "duration": 1265
+    },
+    {
+     "id": "eEMR78v9Dqc",
+     "title": "9-Brain Octopus and Mega Memory",
+     "duration": 1264
+    },
+    {
+     "id": "hebygPfaaTs",
+     "title": "Ultimate Defenders",
+     "duration": 1254
+    },
+    {
+     "id": "w0ZyrCIfvpY",
+     "title": "Massive Marvels",
+     "duration": 1266
+    },
+    {
+     "id": "qHCyl87TssA",
+     "title": "Amazing Aussies",
+     "duration": 1269
+    },
+    {
+     "id": "nmh5ot2F6gM",
+     "title": "Super Strange Animals",
+     "duration": 1265
+    },
+    {
+     "id": "uVrvI9P5Hn8",
+     "title": "Some Crazy Critters",
+     "duration": 1257
+    },
+    {
+     "id": "s0MHMTedjVU",
+     "title": "The Most Misunderstood Animals",
+     "duration": 1266
+    },
+    {
+     "id": "1-XzGMIQss4",
+     "title": "Super Awesome Pets",
+     "duration": 1272
+    }
+   ]
+  },
+  {
+   "id": "natgeokids-awesome-animals",
+   "title": "Awesome Animals",
+   "videos": [
+    {
+     "id": "zcM6xhuoQ9g",
+     "title": "Dog Genius",
+     "duration": 1582
+    },
+    {
+     "id": "gybZTSfTSZA",
+     "title": "Hog Genius",
+     "duration": 1394
+    },
+    {
+     "id": "ID3J7hprG8g",
+     "title": "Pigeon Genius",
+     "duration": 1500
+    },
+    {
+     "id": "Degcr3MO8Wc",
+     "title": "Rat Genius",
+     "duration": 1425
+    },
+    {
+     "id": "9SPixBok5ls",
+     "title": "Antzilla",
+     "duration": 1535
+    },
+    {
+     "id": "Os-dhh2FeJY",
+     "title": "Kangaroo Kaos",
+     "duration": 1536
+    },
+    {
+     "id": "Ic3x8OVYe80",
+     "title": "American Beaver",
+     "duration": 1537
+    },
+    {
+     "id": "BSu8h1LaMdk",
+     "title": "Moose Mayhem",
+     "duration": 1518
+    },
+    {
+     "id": "nU2a3Z-ueMY",
+     "title": "Valley of the Wolves",
+     "duration": 1511
+    },
+    {
+     "id": "wx3ntkkSWPk",
+     "title": "Super Pride",
+     "duration": 1547
+    }
+   ]
+  },
+  {
+   "id": "natgeokids-weird-but-true",
+   "title": "Weird But True!",
+   "videos": [
+    {
+     "id": "sSTzh0ba3vM",
+     "title": "The Evolution of Dogs",
+     "duration": 1332
+    },
+    {
+     "id": "moIrGJh56Sg",
+     "title": "Sharks!",
+     "duration": 1331
+    },
+    {
+     "id": "Yf01ytuzI4I",
+     "title": "Animal Headgear",
+     "duration": 1331
+    },
+    {
+     "id": "5VNxHY4BHVY",
+     "title": "Alaska's Animals",
+     "duration": 1332
+    },
+    {
+     "id": "S6qwdfQ7-ek",
+     "title": "Buggin' Out",
+     "duration": 1331
+    },
+    {
+     "id": "gce527HId7c",
+     "title": "Animal Invaders",
+     "duration": 1331
+    },
+    {
+     "id": "Lc05q7jUYfc",
+     "title": "Coral Reef Crazy",
+     "duration": 1320
+    },
+    {
+     "id": "metiK21AMn0",
+     "title": "Busy Bees",
+     "duration": 1318
+    },
+    {
+     "id": "6PWH_jO6i08",
+     "title": "Animal Defense League",
+     "duration": 1320
+    }
+   ]
+  },
+  {
+   "id": "natgeokids-youre-called-what",
+   "title": "You're Called What?!",
+   "videos": [
+    {
+     "id": "kww3PwoWtMs",
+     "title": "Weirdest Animal Names Around the World",
+     "duration": 1606
+    },
+    {
+     "id": "RtY1z8-qGYE",
+     "title": "Silly Names for Monkeys, Bears and More",
+     "duration": 1470
+    },
+    {
+     "id": "zu9lzYm4St4",
+     "title": "Funny Named Animals",
+     "duration": 1618
+    },
+    {
+     "id": "OFLJN2J0-l8",
+     "title": "Craziest Animal Illusions",
+     "duration": 1609
+    },
+    {
+     "id": "pgV8RMnLIAM",
+     "title": "Animal Royal Rumble",
+     "duration": 1526
+    }
+   ]
+  },
+  {
+   "id": "natgeokids-jack-hanna",
+   "title": "Jack Hanna's Passport",
+   "videos": [
+    {
+     "id": "CAh9fn423hI",
+     "title": "Animal Adventures Around the World",
+     "duration": 1196
+    },
+    {
+     "id": "QNnIcsgVwrM",
+     "title": "Wildlife of North America",
+     "duration": 969
+    },
+    {
+     "id": "uOtg4plWpHI",
+     "title": "Colors of the World",
+     "duration": 1188
+    },
+    {
+     "id": "t8cKaMY_sCE",
+     "title": "Exploring Remote Worlds",
+     "duration": 1148
+    }
+   ]
+  }
+ ]
+}
