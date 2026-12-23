@@ -4,6 +4,8 @@
 // test/dev-login.mjs (it prints it), both run against the same server.
 // Checks the tools' answers and refusals, and that a parent's socket hears
 // every change.
+import { readFileSync } from 'node:fs'
+const CATALOG_IDS = JSON.parse(readFileSync(new URL('../worker/catalog.json', import.meta.url))).shows.map((s) => s.id)
 const [H, ACCESS, LOGIN] = process.argv.slice(2)
 let failed = 0
 const ok = (name, cond, extra = '') => {
@@ -44,7 +46,7 @@ let r0 = await call('list_library')
 ok('with no children, tools say to add one', r0.error && /no children/.test(r0.text), r0.text)
 ws.send(JSON.stringify({ type: 'child:add', name: 'Yara' }))
 await settle()
-ok('a new child gets the catalog as their library', libs.at(-1)?.child === kids[0]?.id && libs.at(-1).library.shows.length === 4)
+ok('a new child gets the catalog as their library', libs.at(-1)?.child === kids[0]?.id && libs.at(-1).library.shows.length === CATALOG_IDS.length)
 r0 = await call('list_library')
 ok('with one child, the child can be left out', !r0.error && r0.data.child === 'Yara', r0.text)
 ws.send(JSON.stringify({ type: 'child:add', name: 'Noa' }))
@@ -59,7 +61,7 @@ const YARA = kids[0].id
 let r = await call('guide')
 ok('guide', /full episodes/i.test(r.text))
 r = await call('list_library')
-ok('a new family starts with the catalog', r.data.shows.map((s) => s.id).join() === 'wildkratts,octonauts,zoboomafoo,naturecat', r.text)
+ok('a new family starts with the catalog', r.data.shows.map((s) => s.id).join() === CATALOG_IDS.join(), r.text)
 
 r = await call('save_show', { title: 'Test Show', seasons: [{ title: 'Season 1', videos: ['nE-hoTqf7X0', 'aaaaaaaaaaa', 'not a video'] }] })
 ok('save_show refuses a missing video and junk, saving nothing', r.error && r.data.fix_these?.length === 2, r.text)
@@ -76,7 +78,7 @@ ok('save_show creates a show from ids and links', r.data.saved && r.data.show ==
 await settle()
 ok('console socket hears the new show, for that child', libs.at(-1)?.child === YARA && libs.at(-1).library.shows.some((s) => s.id === 'test-show'))
 let noa = await call('list_library', { child: 'Noa' })
-ok("the other child's library is untouched", noa.data.shows.length === 4 && !noa.data.shows.some((s) => s.id === 'test-show'), noa.text)
+ok("the other child's library is untouched", noa.data.shows.length === CATALOG_IDS.length && !noa.data.shows.some((s) => s.id === 'test-show'), noa.text)
 
 r = await call('get_show', { id: 'test-show' })
 const s1 = r.data.seasons?.[0]?.videos

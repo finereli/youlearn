@@ -1542,6 +1542,394 @@
     }
    ],
    "art": "/shows/naturecat.jpg"
+  },
+  {
+   "id": "natgeoanimals",
+   "title": "Nat Geo Animals",
+   "channel": "@NatGeoAnimals",
+   "seasons": [
+    {
+     "id": "natgeoanimals-zoo",
+     "title": "Secrets of the Zoo",
+     "videos": [
+      {
+       "id": "GTtqA1s1RMs",
+       "title": "The Bugs of the Zoo",
+       "duration": 2630
+      },
+      {
+       "id": "Q1zoirp5eow",
+       "title": "Crash Landing: Baboons, Rhinos, & More!",
+       "duration": 2658
+      },
+      {
+       "id": "U343f0OrWBA",
+       "title": "Wild Dog vs. Allergies",
+       "duration": 2665
+      },
+      {
+       "id": "Xzi5BT-E7FM",
+       "title": "Rhino Baby Gronk",
+       "duration": 2665
+      },
+      {
+       "id": "LafTw28EraA",
+       "title": "Birth of a Rhino",
+       "duration": 2665
+      },
+      {
+       "id": "2fy8pOc95fY",
+       "title": "Red Wolf Pups",
+       "duration": 2658
+      },
+      {
+       "id": "vlwneo8ouvg",
+       "title": "Monkey Business",
+       "duration": 2658
+      },
+      {
+       "id": "2mzqHYpt2DM",
+       "title": "Sloth Spring",
+       "duration": 2665
+      },
+      {
+       "id": "lKNIvV1_e-o",
+       "title": "Penguin Parents",
+       "duration": 2665
+      },
+      {
+       "id": "btmMPRHPCZU",
+       "title": "Florida Panther",
+       "duration": 2665
+      },
+      {
+       "id": "_OEES8LQW04",
+       "title": "Snakes in Love",
+       "duration": 2665
+      },
+      {
+       "id": "9eC4WYDWWBo",
+       "title": "Elephant Date Night",
+       "duration": 2665
+      },
+      {
+       "id": "qnIddFFZUDA",
+       "title": "Gorilla Dentist",
+       "duration": 2665
+      },
+      {
+       "id": "KOXBcfvag8Q",
+       "title": "Polar Bear Pregnancy",
+       "duration": 2665
+      },
+      {
+       "id": "FNJXhYXuppY",
+       "title": "Penguin Emergency",
+       "duration": 2435
+      },
+      {
+       "id": "hsyXS_DQVt4",
+       "title": "Hungry, Hungry Hippo",
+       "duration": 2565
+      },
+      {
+       "id": "uVGTs8erTzQ",
+       "title": "Turkey Takeover",
+       "duration": 2410
+      },
+      {
+       "id": "hRlYRwPG288",
+       "title": "Chimp Birth and a Bear's Mystery Illness",
+       "duration": 2665
+      },
+      {
+       "id": "iL2YwCTJqxs",
+       "title": "Tunnel of Love",
+       "duration": 2665
+      },
+      {
+       "id": "WIjPTDLicR0",
+       "title": "Red Panda Drama Mama",
+       "duration": 2665
+      },
+      {
+       "id": "XMMk_82tPL4",
+       "title": "Reindeer Pedicure",
+       "duration": 2665
+      },
+      {
+       "id": "PopwVLHrkEQ",
+       "title": "A Giraffe is Born",
+       "duration": 2665
+      },
+      {
+       "id": "knguWNOfW9Q",
+       "title": "Run Cheetah Run",
+       "duration": 2665
+      },
+      {
+       "id": "ICKhzUFp-B0",
+       "title": "Stingray Stunner",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-everything",
+     "title": "Everything You Didn't Know About Animals",
+     "videos": [
+      {
+       "id": "lxQIJNrzT8c",
+       "title": "Orangs, Raccoons, & Cool Cats",
+       "duration": 2665
+      },
+      {
+       "id": "GE12B-VOif8",
+       "title": "Tigers, Rhinos, & Naked Mole Rats",
+       "duration": 2665
+      },
+      {
+       "id": "NJ7TWVxg8oI",
+       "title": "Pigs, Wolves & Crows",
+       "duration": 2665
+      },
+      {
+       "id": "CnmZKQXTDFk",
+       "title": "Lions, Owls & Frogs",
+       "duration": 2665
+      },
+      {
+       "id": "N4yS68hVIyY",
+       "title": "Polar Bears, Dogs & Mantis Shrimp",
+       "duration": 2665
+      },
+      {
+       "id": "ubENCt3Eud0",
+       "title": "Elephants, Cats & Octopuses",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-journeys",
+     "title": "Incredible Animal Journeys",
+     "videos": [
+      {
+       "id": "f4U0wZgZZ-8",
+       "title": "Following Alaska's Waterways",
+       "duration": 2788
+      },
+      {
+       "id": "4oG8EjXklIs",
+       "title": "Home at the End of the Earth",
+       "duration": 2678
+      },
+      {
+       "id": "R6Pd8xAzxhc",
+       "title": "New Life Under the Sea",
+       "duration": 2800
+      },
+      {
+       "id": "zwFw4hUPGuE",
+       "title": "Traveling with Frequent Fliers",
+       "duration": 2613
+      },
+      {
+       "id": "j38Fqcnfz6M",
+       "title": "Chasing the African Rains",
+       "duration": 2693
+      },
+      {
+       "id": "COk0Sbbc_co",
+       "title": "Animal Parents of the Arctic",
+       "duration": 2710
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-america",
+     "title": "America the Beautiful",
+     "videos": [
+      {
+       "id": "ojfcjbQ2b1Q",
+       "title": "How Animals Survive a Hurricane",
+       "duration": 2658
+      },
+      {
+       "id": "CrgbbMJwNrg",
+       "title": "Never-Before-Seen Wildlife Footage",
+       "duration": 2658
+      },
+      {
+       "id": "dafAOtgqAi8",
+       "title": "The Mighty Mississippi",
+       "duration": 2665
+      },
+      {
+       "id": "v0vGTgu5apQ",
+       "title": "California's Mountains and Coastline",
+       "duration": 2665
+      },
+      {
+       "id": "Fd0i5EcziUQ",
+       "title": "America's Mighty Mountains",
+       "duration": 2665
+      },
+      {
+       "id": "p9IIRqDy--0",
+       "title": "Wild Winter: Feast or Famine",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-rescue",
+     "title": "Jungle Animal Rescue",
+     "videos": [
+      {
+       "id": "tOHsYe4hKGs",
+       "title": "Reuniting a Leopard Cub with its Mother",
+       "duration": 2665
+      },
+      {
+       "id": "Nl3q0Q_X8KA",
+       "title": "Treating Injured Tigers and Elephants",
+       "duration": 2665
+      },
+      {
+       "id": "R5p6-13cDQI",
+       "title": "Baby Monkey Rescued from Highway",
+       "duration": 2665
+      },
+      {
+       "id": "3ATouaq7R1M",
+       "title": "Saving Twin Leopard Cubs That Fell Down a Well",
+       "duration": 2665
+      },
+      {
+       "id": "fRODZHmbIXM",
+       "title": "Operation: Elephant",
+       "duration": 2665
+      },
+      {
+       "id": "2_bPIlCqRI0",
+       "title": "Crocodile Rescue",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-disney",
+     "title": "Magic of Disney's Animal Kingdom",
+     "videos": [
+      {
+       "id": "Qcdn2omX9YE",
+       "title": "Manatees, Cheetahs & More!",
+       "duration": 2657
+      },
+      {
+       "id": "nC0rbYTXcHM",
+       "title": "A Pregnant Okapi Gives Birth at Animal Kingdom",
+       "duration": 2658
+      },
+      {
+       "id": "YavJEGEOn2w",
+       "title": "Sea Turtle SOS",
+       "duration": 2657
+      },
+      {
+       "id": "LLsnwk-ePLI",
+       "title": "Sea You Later, Turtles",
+       "duration": 2661
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-edens",
+     "title": "The Living Edens",
+     "videos": [
+      {
+       "id": "NjBZfgT-Uic",
+       "title": "Wild Costa Rica",
+       "duration": 2665
+      },
+      {
+       "id": "abRSNK1i7tk",
+       "title": "Palau: Ocean Paradise",
+       "duration": 2665
+      },
+      {
+       "id": "tKFAxt6NRHE",
+       "title": "Tiger Wars",
+       "duration": 2655
+      },
+      {
+       "id": "OKq1vXf6HrE",
+       "title": "Thailand's Wild Creatures",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-china",
+     "title": "Hidden Kingdoms of China",
+     "videos": [
+      {
+       "id": "51kau7TzboM",
+       "title": "Legendary Animals of China's Forests",
+       "duration": 2665
+      },
+      {
+       "id": "bbOmdbJdMa8",
+       "title": "Inside China's Secret Jungle",
+       "duration": 2665
+      },
+      {
+       "id": "dXRRLQEd5r4",
+       "title": "Rare Wildlife of China’s Mountains",
+       "duration": 2665
+      },
+      {
+       "id": "FPuMNwoIw7g",
+       "title": "Forest of the Golden Monkey",
+       "duration": 2665
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-octopus",
+     "title": "Secrets of the Octopus",
+     "videos": [
+      {
+       "id": "ujH1VmhDQQQ",
+       "title": "Inside the Brain of an Octopus",
+       "duration": 2550
+      },
+      {
+       "id": "so9QeMMXmqk",
+       "title": "Social Networkers",
+       "duration": 2585
+      }
+     ]
+    },
+    {
+     "id": "natgeoanimals-friends",
+     "title": "Unlikely Animal Friends",
+     "videos": [
+      {
+       "id": "s5_1OWvcB0g",
+       "title": "Rescue Dogs Rule",
+       "duration": 2665
+      },
+      {
+       "id": "EEaK7CchZTs",
+       "title": "The Chihuahua and the Chicken",
+       "duration": 2665
+      }
+     ]
+    }
+   ],
+   "art": "/shows/natgeoanimals.jpg"
   }
  ]
 }

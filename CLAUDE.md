@@ -196,6 +196,12 @@ its titles; Nature Cat comes from Scholastic's half-episodes plus PBS KIDS).
 Show art lives in `public/shows/<id>.jpg`, 1200x600, cropped from the
 official channels' banners (Nature Cat from a PBS KIDS clip thumbnail).
 
+Nat Geo Animals is one show with a series where a season would go
+(`natgeoanimals()`): 64 full TV episodes of 40-47 minutes from ten gentler
+series Eli approved in Dec 2026, oldest upload first. The channel's predator
+and shark-attack series and its vet shows are left out on purpose. Its art is
+cropped from the animals in the channel's banner.
+
 Dino Dana isn't in: its official channel (Dino Kids) posts only promos,
 minisodes and compilations; the full episodes on YouTube are pirated uploads.
 

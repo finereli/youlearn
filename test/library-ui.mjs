@@ -1,7 +1,9 @@
 // The library from the console to the iPad, in two browsers, against
 // wrangler dev + test/fake-login.mjs. Run after test/e2e.mjs on the same
 // server (it reuses the child it made).
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+const CATALOG = JSON.parse(readFileSync(new URL('../worker/catalog.json', import.meta.url))).shows
 const { chromium, devices } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 
 const BASE = 'http://localhost:8787'
@@ -27,7 +29,7 @@ await btn(K, 'Done').click()
 await P.goto(`${BASE}/#/`)
 await P.getByRole('button', { name: /^\+?30 min$/ }).click()
 await K.getByText('Time for a break').waitFor({ state: 'detached', timeout: 3000 })
-assert((await K.locator('.show .name').allInnerTexts()).length === 4, 'the iPad shows the four catalog shows')
+assert((await K.locator('.show .name').allInnerTexts()).length === CATALOG.length, 'the iPad shows every catalog show')
 
 await P.locator('.shelf-head').click()
 await P.getByText("On Yara's home page").waitFor()

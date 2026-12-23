@@ -187,7 +187,48 @@ def wildkratts():
     return {'id': 'wildkratts', 'title': 'Wild Kratts', 'channel': '@WildKratts', 'seasons': out}
 
 
-shows = [wildkratts(), octonauts(), zoboomafoo(), naturecat()]
+# --- Nat Geo Animals: one show, with a series where a season would go -----------
+
+# The gentler series only: the channel also posts Savage Kingdom, Animal Fight
+# Night, When Sharks Attack and surgery-heavy vet shows, left out on purpose.
+NATGEO_SERIES = [
+    ('zoo', 'Secrets of the Zoo'),
+    ('everything', "Everything You Didn't Know About Animals"),
+    ('journeys', 'Incredible Animal Journeys'),
+    ('america', 'America the Beautiful'),
+    ('rescue', 'Jungle Animal Rescue'),
+    ('disney', "Magic of Disney's Animal Kingdom"),
+    ('edens', 'The Living Edens'),
+    ('china', 'Hidden Kingdoms of China'),
+    ('octopus', 'Secrets of the Octopus'),
+    ('friends', 'Unlikely Animal Friends'),
+]
+
+
+def natgeoanimals():
+    """Titles read "Episode (Full Episode) | Series | Nat Geo Animals". Nat Geo
+    renames episodes for YouTube, so Wikipedia can't order them: oldest upload
+    first. 40-52 minutes is one TV episode; MEGA episodes run for hours."""
+    by = {sid: [] for sid, _ in NATGEO_SERIES}
+    for v in reversed(raw('natgeoanimals')):  # the channel lists newest first
+        if not (2400 <= v['duration'] <= 3100) or re.search(r'compilation|mega episode', v['title'], re.I):
+            continue
+        name, *fields = [p.strip() for p in v['title'].split('|')]
+        for sid, series in NATGEO_SERIES:
+            # "Secrets of the Zoo: Tampa" and "The Hidden Kingdoms of China" count too.
+            if any(re.match(rf'(The )?{re.escape(series)}\b', f, re.I) for f in fields):
+                title = re.sub(r'\s*\(Full Episode\)', '', name, flags=re.I)
+                by[sid].append({'id': v['id'], 'title': title, 'duration': v['duration']})
+                break
+    return {
+        'id': 'natgeoanimals',
+        'title': 'Nat Geo Animals',
+        'channel': '@NatGeoAnimals',
+        'seasons': [{'id': f'natgeoanimals-{sid}', 'title': series, 'videos': by[sid]} for sid, series in NATGEO_SERIES],
+    }
+
+
+shows = [wildkratts(), octonauts(), zoboomafoo(), naturecat(), natgeoanimals()]
 for s in shows:
     s['art'] = f'/shows/{s["id"]}.jpg'
     print(f"{s['title']}: " + ', '.join(f"{x['title']} ({len(x['videos'])})" for x in s['seasons']))
